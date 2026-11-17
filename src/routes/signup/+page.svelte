@@ -25,6 +25,7 @@
     import DiscordGateNotice from '$lib/DiscordGateNotice.svelte';
     import ExperienceBadge, { type ExperienceSummary } from '$lib/ExperienceBadge.svelte';
     import HelpTip from '$lib/HelpTip.svelte';
+    import { readable } from '$lib/readable';
     import { discordGateFrom, detailText, type DiscordGateBlock } from '$lib/discordGate';
 
     // Discord membership gate. Held per form area so the prompt appears next
@@ -221,6 +222,10 @@
     };
     let current = $state<SignupRow | null>(null);
     let mineLoaded = $state(false);
+    /* Once signed up, the page leads with a short summary and the form folds
+       away behind Edit: a player coming back mostly wants to check they're
+       in, not to read the whole form again. */
+    let editing = $state(false);
 
     /* ---------- form fields ---------- */
     let faction = $state(NONE_FACTION);
@@ -368,6 +373,7 @@
                     : 'Your existing signup for this week has been updated.';
                 await invalidateAll();
                 await loadMine();
+                editing = false;
             }
         } catch (_) {
             errorMsg = 'Network error. Please try again.';
@@ -678,7 +684,7 @@
 <!-- The night in numbers: who's coming, and how many are new or veterans. -->
 <div class="night-stats">
     <span class="ns">
-        <b style={night ? `color: ${night.accent_color}` : ''}>{statsFor === `${data.system}|${data.week}` || !night || night.week !== data.week ? stats.signed_up : night.signed_up}{#if stats.cap_enabled && stats.cap_max_players}<small>/{stats.cap_max_players}</small>{/if}</b>
+        <b style={night ? `color: ${readable(night.accent_color, '#0a0b0e')}` : ''}>{statsFor === `${data.system}|${data.week}` || !night || night.week !== data.week ? stats.signed_up : night.signed_up}{#if stats.cap_enabled && stats.cap_max_players}<small>/{stats.cap_max_players}</small>{/if}</b>
         <span>Signed up</span>
     </span>
     <!-- Always all three, so on a phone they sit in the night tiles' columns. -->
@@ -708,6 +714,27 @@
         <a class="primary-button" href="/claim">Link my player profile</a>
     </div>
 {:else}
+    {#if current && !editing}
+        <div class="signup-card card summary-card">
+            <p class="state-word in">You're in</p>
+            {#if pairingsPublished && myPairing}
+                <p class="summary-game">{myPairing.is_bye ? 'Sitting out' : `vs ${myOpponentName}`}</p>
+            {/if}
+            <p class="summary-facts">
+                {[current.faction, cfg.showPoints && current.points ? `${current.points.toLocaleString('en-GB')} pts` : null, current.eta ? `Arrives ${current.eta}` : null].filter(Boolean).join(' · ')}
+            </p>
+            {#if successMsg}
+                <div class="success fade-in">{successMsg}</div>
+            {/if}
+            <div class="summary-actions">
+                <button class="secondary-button" type="button" onclick={() => { editing = true; successMsg = null; }}>Edit</button>
+                <a class="secondary-button" href="#drop">Can't make it</a>
+            </div>
+            {#if stats.pairings_post && !pairingsPublished}
+                <p class="cta-note">Pairings go up {stats.pairings_post.day} at {stats.pairings_post.time}</p>
+            {/if}
+        </div>
+    {:else}
     <div class="signup-card card">
         {#if current}
             <p class="state-word in">You're in</p>
@@ -752,7 +779,7 @@
                 {/if}
             </div>
 
-            {#if cfg.vibeOptions}
+            {#if cfg.vibeOptions?.length}
                 <div class="field field-full">
                     <span class="field-label" id="su-vibe-label">Kind of game</span>
                     <div class="chips" role="radiogroup" aria-labelledby="su-vibe-label">
@@ -820,11 +847,15 @@
             <button class="primary-button signup-cta" onclick={submit} disabled={submitting || !mineLoaded || (stats.is_full && !current)} type="button">
                 {submitting ? 'Saving…' : (stats.is_full && !current) ? 'Session full' : current ? 'Update my signup' : `Sign up for ${nightName}`}
             </button>
+            {#if current}
+                <button class="secondary-button" type="button" onclick={() => (editing = false)}>Cancel</button>
+            {/if}
             {#if stats.pairings_post}
                 <p class="cta-note">Pairings go up {stats.pairings_post.day} at {stats.pairings_post.time}</p>
             {/if}
         </div>
     </div>
+    {/if}
 
 {#if current}
         <div class="section-title" id="drop">Can't make it?</div>
@@ -1061,6 +1092,19 @@
         text-transform: uppercase;
     }
     .state-word.in { color: var(--color-win); }
+
+    .summary-card .state-word { margin-bottom: 0.4rem; }
+    .summary-game {
+        margin: 0 0 0.3rem;
+        font-family: var(--font-heading);
+        font-size: 1.6rem;
+        font-weight: 700;
+        line-height: 1.1;
+        text-transform: uppercase;
+        color: var(--color-text-bright);
+    }
+    .summary-facts { margin: 0 0 1rem; color: var(--color-text-muted); }
+    .summary-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; max-width: 26rem; }
     .state-word.full { color: #d4786c; }
 
     .current-opp { display: flex; align-items: baseline; gap: 0.6rem; margin: 0 0 0.9rem; }
@@ -1110,7 +1154,8 @@
 
     @media (max-width: 560px) {
         .page-title { font-size: 2.1rem; }
-        .signup-cta { width: 100%; }
+        .signup-cta,
+        .actions .secondary-button { width: 100%; }
         .cta-note { text-align: center; }
         /* The same three columns as the night tiles above (NightPicker),
            each number centred under a tile. */
@@ -1146,8 +1191,8 @@
     }
 
     .check-row input {
-        width: 17px;
-        height: 17px;
+        width: 20px;
+        height: 20px;
         accent-color: var(--color-accent);
         cursor: pointer;
     }
@@ -1172,7 +1217,9 @@
         font-size: 0.9rem;
     }
 
-    .actions { margin-top: 1rem; }
+    .actions { margin-top: 1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .actions .secondary-button { min-height: 50px; padding: 0 24px; }
+    .actions .cta-note { flex-basis: 100%; }
 
     /* The shared .primary-button (app.css), larger, with a glow on hover: the
        one action this page exists for. */
@@ -1227,18 +1274,23 @@
         text-transform: uppercase;
         color: var(--color-text-bright);
         list-style: none;
+        /* A 44px tap row, not just the words. */
+        display: flex;
+        align-items: center;
+        min-height: 44px;
     }
     .prearranged-card[open] summary { margin-bottom: 1rem; }
 
     .prearranged-card summary::-webkit-details-marker { display: none; }
 
     .prearranged-card summary::before {
-        content: '▸ ';
+        content: '▸';
+        margin-right: 0.4em;
         color: var(--color-accent);
     }
 
     .prearranged-card[open] summary::before {
-        content: '▾ ';
+        content: '▾';
     }
 
 

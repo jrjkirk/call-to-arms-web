@@ -13,6 +13,7 @@
     import FactionIcon from '../FactionIcon.svelte';
     import { gameLabel, type Matchup } from './api';
     import { vibeColour } from '../vibeColour';
+    import { readable } from '../readable';
 
     let {
         matchups,
@@ -63,7 +64,7 @@
                     <span class="label">{gameLabel(m, i)}</span>
                     {#if detail}
                         <span class="meta">
-                            {#if m.game_type}<b style={`color: ${vibeColour(m.game_type)}`}>{m.game_type}</b>{/if}
+                            {#if m.game_type}<b style={`color: ${readable(vibeColour(m.game_type))}`}>{m.game_type}</b>{/if}
                             {#if m.eta}<b class="m-time">{m.eta}</b>{/if}
                             {#if m.points}<b class="m-points">{Number(m.points).toLocaleString('en-GB')} pts</b>{/if}
                         </span>
@@ -180,7 +181,7 @@
         font-weight: 700;
         font-size: 0.8rem;
         letter-spacing: 0.16em;
-        color: #5c6270;
+        color: var(--color-text-faint);
     }
 
     .game.mine .vs { color: var(--color-accent); }

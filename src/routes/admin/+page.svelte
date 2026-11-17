@@ -33,6 +33,7 @@
     import FactionIcon from '$lib/FactionIcon.svelte';
     import LocationPicker from '$lib/map/LocationPicker.svelte';
     import { vibeColour } from '$lib/vibeColour';
+    import { readable } from '$lib/readable';
     import PairingWeightPanel from '$lib/admin/PairingWeightPanel.svelte';
     import TableBookingPanel from '$lib/admin/TableBookingPanel.svelte';
     import AdminsPanel from '$lib/admin/AdminsPanel.svelte';
@@ -3056,7 +3057,7 @@
                         class:active={activeNav === item.id}
                         class:guide={item.guide}
                         onclick={() => (activeNav = item.id)}
-                    >{#if item.guide}<span class="nav-book" aria-hidden="true">ⓘ</span>{/if}{item.label}{#if navNeedsAttention.has(item.id)}<span class="nav-dot" title="Setup outstanding"></span>{/if}</button>
+                    >{#if item.guide}<span class="nav-book" aria-hidden="true">ⓘ</span>{/if}{item.label}{#if navNeedsAttention.has(item.id)}<span class="nav-todo" title="Setup outstanding">To do</span>{/if}</button>
                 {/each}
             {/if}
 
@@ -3070,7 +3071,7 @@
                             class:active={activeNav === item.id}
                             class:guide={item.guide}
                             onclick={() => (activeNav = item.id)}
-                        >{#if item.guide}<span class="nav-book" aria-hidden="true">ⓘ</span>{/if}{item.label}{#if navNeedsAttention.has(item.id)}<span class="nav-dot" title="Setup outstanding"></span>{/if}</button>
+                        >{#if item.guide}<span class="nav-book" aria-hidden="true">ⓘ</span>{/if}{item.label}{#if navNeedsAttention.has(item.id)}<span class="nav-todo" title="Setup outstanding">To do</span>{/if}</button>
                     {/if}
                 {/each}
             {/if}
@@ -3127,7 +3128,7 @@
                         <span class="wk-bar" style={`background: ${s.accent_color ?? 'var(--color-accent)'}`}></span>
                         <div class="wk-sys">
                             {#if logo}<img src={logo} alt={s.name} />{:else}<b>{s.name}</b>{/if}
-                            <span class="wk-day" style={`color: ${s.accent_color ?? 'var(--color-accent)'}`}>{nightLabel(s.next_session)}</span>
+                            <span class="wk-day" style={`color: ${readable(s.accent_color)}`}>{nightLabel(s.next_session)}</span>
                         </div>
                         <div class="wk-count">
                             <b>{s.signups}{#if s.cap_max_players}<small>/{s.cap_max_players}</small>{/if}</b>
@@ -4155,7 +4156,7 @@
                                                         <span class="gm-no">{g.bye ? 'Sits out' : `Game ${g.number}`}{#if er.prearranged}<em>Arranged</em>{/if}</span>
                                                         {#if !g.bye}
                                                             <span class="gm-meta">
-                                                                {#if g.vibe}<b style={`color: ${vibeColour(g.vibe)}`}>{g.vibe}</b>{/if}
+                                                                {#if g.vibe}<b style={`color: ${readable(vibeColour(g.vibe), '#0f1218')}`}>{g.vibe}</b>{/if}
                                                                 {#if g.eta}<b class="gm-eta">{g.eta}</b>{/if}
                                                                 {#if g.points}<b class="gm-pts">{g.points} pts</b>{/if}
                                                             </span>
@@ -5664,17 +5665,20 @@
     .title-add { align-self: flex-start; }
     .sp-edit-actions { display: flex; gap: 0.5rem; }
 
-    .nav-dot {
-        display: inline-block;
+    /* Status as a word (design rule 4), not an unexplained dot. */
+    .nav-todo {
         flex: none;
-        width: 6px;
-        height: 6px;
         margin-left: auto;
-        border-radius: 50%;
-        background: var(--color-accent);
+        padding-left: 8px;
+        font-family: var(--font-heading);
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--color-accent);
     }
-    .nav-item.active .nav-dot {
-        background: var(--color-text-base);
+    .nav-item.active .nav-todo {
+        color: inherit;
     }
 
     /* Two narrow number fields side by side inside an override group, which
@@ -6519,7 +6523,7 @@
         font-size: 0.85rem;
         font-weight: 700;
         letter-spacing: 0.16em;
-        color: #5c6270;
+        color: var(--color-text-faint);
     }
     .gm-edit {
         align-self: flex-start;

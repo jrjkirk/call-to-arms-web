@@ -8,6 +8,7 @@
   first thing anyone noticed on the old signup page.
 -->
 <script lang="ts">
+    import { readable } from './readable';
     import { systemLogoUrl, FALLBACK_SYSTEMS_CONFIG, type SystemConfig } from './systemsConfig';
     import { shortDay, type HomeNight } from './home/api';
 
@@ -37,14 +38,14 @@
             aria-pressed={active === n.system}
             onclick={() => onSelect(n.system)}
         >
-            <span class="night-day" style={`color: ${n.accent_color}`}>{shortDay(n.date)}</span>
+            <span class="night-day" style={`color: ${readable(n.accent_color, '#0f1218')}`}>{shortDay(n.date)}</span>
             {#if logo && !brokenLogos[n.system]}
                 <img src={logo} alt={n.name} onerror={() => (brokenLogos = { ...brokenLogos, [n.system]: true })} />
             {:else}
                 <span class="night-name">{n.name}</span>
             {/if}
             {#if n.mine}
-                <span class="night-mine">You're in</span>
+                <span class="night-mine"><span class="mine-long">You're </span>in</span>
             {/if}
         </button>
     {/each}
@@ -124,19 +125,17 @@
         position: absolute;
         top: 4px;
         right: 6px;
-        font-size: 0.65rem;
+        font-family: var(--font-heading);
+        font-size: 0.72rem;
         font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
         color: var(--color-win);
     }
 
+    /* A third-of-a-phone tile has room for one word, not a dot nobody can
+       read: just "In". */
     @media (max-width: 560px) {
-        /* No room for words on a third-of-a-phone tile: a dot says it. */
-        .night-mine {
-            width: 7px;
-            height: 7px;
-            border-radius: 50%;
-            background: var(--color-win);
-            font-size: 0;
-        }
+        .mine-long { display: none; }
     }
 </style>

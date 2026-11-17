@@ -18,7 +18,7 @@
     --color-text-bright: #f5edd7;
     --color-text-muted: #cabfa6;
     --color-text-dim: #a89e86;
-    --color-text-faint: #767c8a;
+    --color-text-faint: #838997; /* 4.6:1 or better on every panel shade; #767c8a was 4.3:1 */
 
     /* Structure — cool steel hairlines & secondary UI */
     --color-steel: #7c869a;
@@ -68,6 +68,12 @@ body {
 h1, h2, h3 { font-family: var(--font-heading); }
 
 a { color: inherit; }
+
+/* The parts the browser draws, in the app's colours: selected text, the
+   typing caret, and placeholders (the browser's default grey read 4.3:1). */
+::selection { background: rgba(201, 161, 74, 0.35); color: var(--color-text-bright); }
+input, textarea { caret-color: var(--color-accent); }
+::placeholder { color: var(--color-text-faint); opacity: 1; }
 
 h1, h2, h3, h4, h5, h6 {
     color: var(--color-text-bright);
@@ -557,6 +563,30 @@ input[type="range"]:focus-visible {
 input[type="checkbox"],
 input[type="radio"] {
     accent-color: var(--panel-accent);
+}
+
+/* On a touchscreen every control is at least 44px tall: the shared buttons
+   (2.3rem, about 37px, on a desktop) and selects grow to it. */
+@media (pointer: coarse) {
+    .primary-button,
+    .secondary-button,
+    .danger-button,
+    .field-select { min-height: 44px; }
+    input[type="checkbox"],
+    input[type="radio"] { width: 20px; height: 20px; }
+}
+
+/* A small text link or button whose TAP area is 44px without it taking any
+   more room: an invisible box centred on it, at least 44px each way. */
+.tap { position: relative; }
+.tap::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: max(calc(100% + 12px), 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
 }
 
 /* Collapsible reference material — walkthroughs, long lists. Read once during

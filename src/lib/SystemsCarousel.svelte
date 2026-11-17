@@ -1,4 +1,5 @@
 <script lang="ts">
+    import { readable } from './readable';
     import { onMount, onDestroy } from 'svelte';
     import { systemLogoUrl } from '$lib/systemsConfig';
 
@@ -61,7 +62,7 @@
     {@const sys = systems[active]}
     <div
         class="carousel"
-        style={`--card-accent: ${sys.accent_color}`}
+        style={`--card-accent: ${sys.accent_color}; --card-accent-text: ${readable(sys.accent_color)}`}
         onmouseenter={() => (paused = true)}
         onmouseleave={() => (paused = false)}
         onfocusin={() => (paused = true)}
@@ -225,7 +226,7 @@
         font-size: 0.82rem;
         text-transform: uppercase;
         letter-spacing: 1px;
-        color: var(--card-accent, var(--color-accent));
+        color: var(--card-accent-text, var(--card-accent, var(--color-accent)));
         font-weight: 700;
     }
 

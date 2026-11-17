@@ -61,6 +61,19 @@
     let adminState = $state<AdminState | null>(null);
     let authLoaded = $state(false);
     let drawerOpen = $state(false);
+    /* On a phone the account panel is an off-screen drawer. Closed, it must
+       be inert: otherwise keyboard and screen-reader users tab through ten
+       invisible links on every page before reaching the content. Members
+       never open it at all (they use the Me sheet), so for them it's always
+       inert on a phone. */
+    let isPhone = $state(false);
+    onMount(() => {
+        const mq = window.matchMedia('(max-width: 768px)');
+        const update = () => (isPhone = mq.matches);
+        update();
+        mq.addEventListener('change', update);
+        return () => mq.removeEventListener('change', update);
+    });
     // Whether THIS club runs a league for at least one system (has_league,
     // per-club via a club-scoped systems fetch — not the platform-wide
     // catalogue default). Hidden by default (before it resolves and for
@@ -529,7 +542,7 @@
             </nav>
         {/if}
 
-        <aside class="auth-panel" class:drawer-open={drawerOpen}>
+        <aside class="auth-panel" class:drawer-open={drawerOpen} inert={isPhone && !drawerOpen}>
             {#if !authLoaded}
                 <p class="auth-panel-note">…</p>
             {:else if isAuthed && auth.user}
@@ -837,6 +850,7 @@
     .user-pill {
         display: flex;
         align-items: center;
+        min-height: 44px;
         gap: 0.5rem;
     }
 
@@ -1143,7 +1157,7 @@
             bottom: 0;
             border-radius: 0 0 2px 2px;
             background: var(--color-accent);
-            box-shadow: 0 0 10px var(--color-accent-glow);
+            box-shadow: 0 2px 8px rgba(201, 161, 74, 0.3);
         }
 
         .tab-marker.hidden { opacity: 0; }

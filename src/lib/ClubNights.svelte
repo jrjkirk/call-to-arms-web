@@ -7,6 +7,7 @@
   here, when they've set them.
 -->
 <script lang="ts">
+    import { readable } from './readable';
     import { systemLogoUrl, FALLBACK_SYSTEMS_CONFIG, type SystemConfig } from './systemsConfig';
 
     type Night = {
@@ -41,7 +42,7 @@
 <div class="nights">
     {#each ordered as s (s.slug)}
         {@const logo = systemLogoUrl(s.legacy_system_name, systemsConfig)}
-        <article class="night" class:no-photo={!s.photo_url} style={`--accent: ${s.accent_color}`}>
+        <article class="night" class:no-photo={!s.photo_url} style={`--accent: ${s.accent_color}; --accent-text: ${readable(s.accent_color)}`}>
             {#if s.photo_url}
                 <img class="photo" src={s.photo_url} alt="" loading="lazy" />
             {/if}
@@ -103,7 +104,7 @@
         font-weight: 700;
         letter-spacing: 0.08em;
         text-transform: uppercase;
-        color: var(--accent);
+        color: var(--accent-text, var(--accent));
     }
 
     .logo { height: 34px; width: 100%; max-width: 15rem; object-fit: contain; object-position: left center; }

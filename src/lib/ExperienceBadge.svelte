@@ -63,7 +63,7 @@
 			<span class="exp-games"><b>{exp.total_games}</b> {exp.total_games === 1 ? 'game' : 'games'}</span>
 			{#if nextTier}<span class="exp-next">{nextTier.away} to {nextTier.name}</span>{/if}
 			{#if !editing}
-				<button class="exp-link" type="button" onclick={open}>Edit</button>
+				<button class="exp-link tap" type="button" onclick={open}>Edit</button>
 			{/if}
 		</div>
 

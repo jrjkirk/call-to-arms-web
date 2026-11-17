@@ -275,8 +275,8 @@
                 </div>
             {/if}
             <div class="your-links">
-                <a href={`/signup?${new URLSearchParams({ system: data.system })}#rearrange`}>Re-arrange</a>
-                <a href={`/signup?${new URLSearchParams({ system: data.system })}#drop`}>Can't make it</a>
+                <a class="tap" href={`/signup?${new URLSearchParams({ system: data.system })}#rearrange`}>Re-arrange</a>
+                <a class="tap" href={`/signup?${new URLSearchParams({ system: data.system })}#drop`}>Can't make it</a>
             </div>
         </section>
     {/if}

@@ -197,7 +197,7 @@
                         <svg viewBox="0 0 600 200" preserveAspectRatio="none" class="elo-svg" role="img" aria-label="Rating over the season">
                             {#each [0, 1, 2, 3, 4] as i}
                                 <line x1="40" x2="580" y1={16 + (i / 4) * 168} y2={16 + (i / 4) * 168} stroke="#1c2029" stroke-width="1" />
-                                <text x="34" y={16 + (i / 4) * 168 + 4} fill="#767c8a" font-size="10" text-anchor="end">{Math.round(yMax - (i / 4) * range)}</text>
+                                <text x="34" y={16 + (i / 4) * 168 + 4} fill="#838997" font-size="10" text-anchor="end">{Math.round(yMax - (i / 4) * range)}</text>
                             {/each}
                             <polyline fill="none" stroke="#c9a14a" stroke-width="2.5"
                                 points={lg.elo_history.map((h: any, i: number) => `${40 + (i / Math.max(1, n - 1)) * 540},${16 + ((yMax - h.elo) / range) * 168}`).join(' ')} />

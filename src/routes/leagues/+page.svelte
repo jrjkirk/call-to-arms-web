@@ -443,7 +443,7 @@
                         </td>
                         <td class="center elo-col">{row.rating.toFixed(0)}</td>
                         <td>
-                            <a href="/players/{row.player_id}" class="name-link">{row.name}</a>
+                            <a href="/players/{row.player_id}" class="name-link tap">{row.name}</a>
                         </td>
                         <td class="center faction-col">
                             {#if row.most_played_faction}
@@ -504,7 +504,7 @@
                                 {rank}
                             </td>
                             <td>
-                                <a href="/players/{row.player_id}" class="name-link">{row.player_name}</a>
+                                <a href="/players/{row.player_id}" class="name-link tap">{row.player_name}</a>
                             </td>
                             <td class="center wdl-col"><span class="wdl"><b class="w">{row.wins}</b><b class="d">{row.draws}</b><b class="l">{row.losses}</b></span></td>
                             <td class="center winrate-col">{Math.round(row.adjusted_win_rate * 100)}%</td>

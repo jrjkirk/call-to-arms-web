@@ -126,7 +126,14 @@
 		line-height: 1;
 		cursor: pointer;
 		padding: 0;
+		position: relative;
 		transition: color 0.12s ease, border-color 0.12s ease, background 0.12s ease;
+	}
+	/* The circle stays 16px; the finger gets 44. */
+	.tip-btn::after {
+		content: '';
+		position: absolute;
+		inset: -15px;
 	}
 	.tip-btn:hover,
 	.tip-btn.is-open {

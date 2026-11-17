@@ -1,16 +1,17 @@
 <!--
   "Your week": what a signed-in member sees at their club's address. Their next
-  game first, then the club's nights this week with one tap to sign up, that
-  night's pairings with their own game picked out, and their season.
+  game first, then the club's nights this week with one tap to sign up, and
+  their season. Only their OWN game: the whole night's pairings are one tap
+  away on Pairings, and repeating them here made Home a second Pairings page.
 
   Everything a player does from here lands on the page that already does it
   (signing up, dropping, re-arranging a game, call outs all stay on /signup),
   so this tab adds a front door and no second way of doing anything.
 -->
 <script lang="ts">
+    import { readable } from '../readable';
     import { onMount } from 'svelte';
     import FactionIcon from '../FactionIcon.svelte';
-    import GameList from './GameList.svelte';
     import { fetchPickups, needsMyAnswer, peekPickups, type PickupList } from '../pickups';
     import { systemFolder } from '../factions';
     import { getSystemsConfig, systemLogoUrl, FALLBACK_SYSTEMS_CONFIG, type SystemConfig } from '../systemsConfig';
@@ -34,11 +35,11 @@
     let systemsConfig = $state<SystemConfig[]>(FALLBACK_SYSTEMS_CONFIG);
 
     /** The night whose game leads the page: the first one the caller is in.
-     *  Its pairings fill the pairings panel once they are published. */
+     *  Its pairings, once published, give the game itself. */
     let gameNight = $state<HomeNight | null>(null);
     let pairings = $state<PairingsData | null>(null);
-    /** The night the pairings panel shows. */
-    let pairingsNight = $state<HomeNight | null>(null);
+    /** With no game of their own: a night whose pairings are up, to link to. */
+    const pairingsUp = $derived(gameNight ? null : home?.nights.find((n) => n.published) ?? null);
 
     onMount(async () => {
         getSystemsConfig(getClubSlugFromHostname(window.location.hostname)).then((c) => (systemsConfig = c));
@@ -54,21 +55,13 @@
      *  already fetched this page load, for the instant first paint. */
     async function show(h: HomeData, fromCache: boolean) {
         gameNight = h.nights.find((n) => n.mine) ?? null;
-        // No game of their own: show whichever night has pairings out, so the
-        // panel still answers "who's playing whom".
-        const shown = gameNight
-            ? (gameNight.published ? gameNight : null)
-            : h.nights.find((n) => n.published) ?? null;
+        const shown = gameNight?.published ? gameNight : null;
         if (!shown) {
             pairings = null;
-            pairingsNight = null;
             return;
         }
         const p = fromCache ? peekPairings(shown.system, shown.week) : await fetchPairings(shown.system, shown.week);
-        if (p) {
-            pairings = p;
-            pairingsNight = shown;
-        }
+        if (p) pairings = p;
     }
 
     const myGame = $derived(
@@ -231,6 +224,12 @@
                     <p class="next-big">No game yet this week</p>
                     <a class="next-link" href="/signup">Sign up for a game ›</a>
                 </div>
+                {#if pairingsUp}
+                    <a class="pairings-up" href={pairingsHref(pairingsUp)}>
+                        <span>{weekday(pairingsUp.date)}'s pairings are up</span>
+                        <span class="pick-go" aria-hidden="true">›</span>
+                    </a>
+                {/if}
             {/if}
         </section>
 
@@ -238,16 +237,14 @@
         <section class="panel pickups">
             <header class="panel-head">
                 <h2>Open pick-ups</h2>
-                <a class="head-link" href="/pickups">Ask for a game</a>
+                <a class="head-link tap" href="/pickups">Ask for a game</a>
             </header>
             {#if pickups?.others.length}
                 <ul class="pick-list">
                     {#each pickups.others.slice(0, 4) as r (r.id)}
-                        {@const night = home.nights.find((x) => x.system === r.system)}
                         {@const logo = systemLogoUrl(r.system, systemsConfig)}
                         <li>
                             <a class="pick-row" href={`/pickups#open-${r.id}`}>
-                                <span class="night-bar" style={`background: ${night?.accent_color ?? 'var(--color-accent)'}`}></span>
                                 <span class="pick-who">
                                     <b>{r.player_name}</b>
                                     <span>{pickupWhen(r)}</span>
@@ -282,7 +279,7 @@
                             {:else}
                                 <span class="night-name">{n.name}</span>
                             {/if}
-                            <span class="night-day" style={`color: ${n.accent_color}`}>{shortDay(n.date)}</span>
+                            <span class="night-day" style={`color: ${readable(n.accent_color)}`}>{shortDay(n.date)}</span>
                         </div>
                         <div class="night-count"><b>{n.signed_up}</b><span>going</span></div>
                         <div class="night-action">
@@ -299,25 +296,9 @@
             </ul>
         </section>
 
-        <!-- ── Pairings ───────────────────────────────────────────────── -->
-        {#if pairingsNight && pairings?.published && pairings.matchups.length}
-            <section class="panel games" class:wide={!home.leagues.length}>
-                <header class="panel-head">
-                    <h2>{weekday(pairingsNight.date)}'s pairings</h2>
-                    <a class="head-link" href={pairingsHref(pairingsNight)}>Open</a>
-                </header>
-                <GameList
-                    matchups={pairings.matchups}
-                    playerId={home.player_id}
-                    folder={systemFolder(pairingsNight.system, systemsConfig)}
-                    detail
-                />
-            </section>
-        {/if}
-
         <!-- ── Your season ────────────────────────────────────────────── -->
         {#if home.leagues.length}
-            <section class="panel season" class:wide={!(pairingsNight && pairings?.published && pairings.matchups.length)}>
+            <section class="panel season">
                 <header class="panel-head"><h2>Your season</h2></header>
                 {#each home.leagues as lg (lg.system)}
                     <div class="league">
@@ -342,7 +323,7 @@
                         <div class="level-track"><div class="level-fill" style={`width: ${lg.level_percent}%`}></div></div>
                     </div>
                 {/each}
-                <footer class="panel-foot"><a href="/leagues">League tables</a></footer>
+                <footer class="panel-foot"><a class="tap" href="/leagues">League tables</a></footer>
             </section>
         {/if}
     </div>
@@ -385,8 +366,9 @@
         min-width: 0;
     }
 
-    .next, .games, .pickups { grid-column: span 8; }
-    .nights, .season { grid-column: span 4; }
+    .next, .pickups { grid-column: span 8; }
+    .nights { grid-column: span 4; }
+    .season { grid-column: 1 / -1; }
     /* This week sits beside both Your next game and Open pick-ups. */
     .next, .pickups { grid-column: 1 / span 8; }
     .nights { grid-column: 9 / span 4; grid-row: 1 / span 2; align-self: start; }
@@ -395,7 +377,7 @@
     .pick-list { list-style: none; margin: 0; padding: 0; }
     .pick-row {
         display: grid;
-        grid-template-columns: 4px minmax(0, 1fr) auto 12px;
+        grid-template-columns: minmax(0, 1fr) auto 12px;
         align-items: center;
         gap: 14px;
         padding: 12px 22px;
@@ -405,14 +387,13 @@
     }
     .pick-list li:first-child .pick-row { border-top: none; }
     .pick-row:hover { background: rgba(201, 161, 74, 0.05); }
-    .pick-row .night-bar { align-self: stretch; }
     .pick-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
     .pick-who b { color: var(--color-text-bright); font-size: 1.05rem; }
-    .pick-who b, .pick-who span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .pick-who b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .pick-who span { font-size: 0.9rem; font-weight: 600; color: var(--color-accent); }
     .pick-sys { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; min-width: 0; text-align: right; }
     .pick-sys img { height: 22px; width: auto; max-width: 120px; object-fit: contain; }
-    .pick-sys span { font-size: 0.85rem; color: var(--color-text-dim); white-space: nowrap; max-width: 9rem; overflow: hidden; text-overflow: ellipsis; }
+    .pick-sys span { font-size: 0.85rem; color: var(--color-text-dim); max-width: 9rem; }
     .pick-go { color: var(--color-text-faint); font-size: 1.3rem; }
     .pick-empty, .pick-more {
         margin: 0;
@@ -425,7 +406,6 @@
         text-decoration: none;
     }
     .pick-more { display: block; padding-top: 10px; border-top: 1px solid #1c2029; color: var(--color-accent); }
-    .wide { grid-column: span 12; }
 
     .skeleton {
         min-height: 360px;
@@ -596,6 +576,23 @@
     }
     .next-link:hover { color: var(--color-accent-bright); }
 
+    .pairings-up {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        min-height: 44px;
+        padding: 12px 22px;
+        border-top: 1px solid #232733;
+        font-family: var(--font-heading);
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--color-accent);
+        text-decoration: none;
+    }
+    .pairings-up:hover { background: rgba(201, 161, 74, 0.05); }
+
     .panel-actions {
         display: flex;
         flex-wrap: wrap;
@@ -604,14 +601,24 @@
         border-top: 1px solid #232733;
     }
 
+    /* The app's one button language: capitals in the heading face. Equal
+       widths in a row; a label that outgrows its button at large text sizes
+       wraps inside it rather than spilling out. */
     .btn {
+        flex: 1 1 0;
         min-height: 44px;
-        padding: 0 18px;
+        padding: 6px 14px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         border-radius: 5px;
-        font-weight: 600;
+        font-family: var(--font-heading);
+        font-size: 0.98rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        line-height: 1.15;
+        text-align: center;
+        text-transform: uppercase;
         text-decoration: none;
     }
 
@@ -673,7 +680,7 @@
     .night-join,
     .night-full {
         width: 100%;
-        height: 38px;
+        height: 44px;
         display: inline-flex;
         align-items: center;
         justify-content: center;
@@ -782,7 +789,7 @@
 
     /* ── Tablet: one column ── */
     @media (max-width: 900px) {
-        .next, .games, .nights, .season, .pickups { grid-column: 1 / -1; grid-row: auto; }
+        .next, .nights, .season, .pickups { grid-column: 1 / -1; grid-row: auto; }
     }
 
     /* ── Phone ── */
@@ -791,7 +798,7 @@
         .club-name { display: none; }
         .grid { gap: 14px; }
         .panel-head { padding: 12px 14px; }
-        .pick-row { padding: 12px 14px; gap: 10px; grid-template-columns: 4px minmax(0, 1fr) auto 8px; }
+        .pick-row { padding: 12px 14px; gap: 10px; grid-template-columns: minmax(0, 1fr) auto 8px; }
         .pick-sys img { height: 18px; max-width: 78px; }
         .pick-sys span { font-size: 0.8rem; max-width: 6.5rem; }
         .pick-empty, .pick-more { padding-left: 14px; padding-right: 14px; }
@@ -813,6 +820,7 @@
         .tiles { display: none; }
 
         .panel-actions { padding: 12px 14px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+        .pairings-up { padding: 12px 14px; }
         .panel-actions .btn-gold { grid-column: 1 / -1; }
 
         .night-row { padding: 12px 14px; gap: 12px; }

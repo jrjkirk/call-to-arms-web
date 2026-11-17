@@ -13,8 +13,8 @@
         end_time: string | null;
     };
 
-    // Coloured dots rather than "TOW"/"AOS" badges: on a phone the badges were
-    // a few pixels tall and unreadable. The key under the grid names each
+    // Short coloured bars (the app's mark for a system) rather than "TOW"/"AOS"
+    // badges: on a phone the badges were a few pixels tall and unreadable. The key under the grid names each
     // colour, and tapping a day still lists exactly what's on.
     const MAX_DOTS_PER_CELL = 4;
 
@@ -268,9 +268,9 @@
     }
 
     .day-dot {
-        width: 7px;
-        height: 7px;
-        border-radius: 50%;
+        width: 12px;
+        height: 4px;
+        border-radius: 2px;
         flex: none;
     }
 
@@ -289,7 +289,7 @@
         color: var(--color-text-dim);
     }
 
-    .legend-item .day-dot { width: 9px; height: 9px; }
+    .legend-item .day-dot { width: 16px; }
 
     .day-label-more {
         color: var(--color-text-faint);
@@ -353,6 +353,6 @@
     @media (max-width: 560px) {
         .day-cell { min-height: 52px; padding: 0.24rem 0.1rem 0.28rem; }
         .day-num { font-size: 0.72rem; }
-        .day-label { font-size: 0.6rem; }
+        .day-label { font-size: 0.72rem; }
     }
 </style>
