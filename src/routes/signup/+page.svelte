@@ -218,7 +218,7 @@
     type SignupRow = {
         faction: string | null; points: number | null; eta: string | null;
         experience: string | null; vibe: string | null; standby_ok: boolean;
-        scenario: string | null; can_demo: boolean;
+        scenario: string | null; can_demo: boolean; flags?: string[] | null;
     };
     let current = $state<SignupRow | null>(null);
     let mineLoaded = $state(false);
@@ -281,6 +281,8 @@
     let standby = $state(false);
     let scenario = $state('Open Battle');
     let canDemo = $state(false);
+    /** Keys of the system's own checkboxes that are ticked. */
+    let flags = $state<string[]>([]);
 
     let submitting = $state(false);
     let successMsg = $state<string | null>(null);
@@ -301,6 +303,7 @@
         standby = !!src?.standby_ok;
         scenario = src?.scenario && c.scenarioOptions.includes(src.scenario) ? src.scenario : c.defaultScenario;
         canDemo = !!src?.can_demo;
+        flags = (src?.flags ?? []).filter((k) => c.signupFlags.some((f) => f.key === k));
     }
 
     type MineBody = { current: SignupRow | null; last: SignupRow | null };
@@ -359,7 +362,8 @@
                     vibe: cfg.fixedVibe ?? vibe,
                     standby_ok: standby,
                     scenario: cfg.showScenario ? scenario : null,
-                    can_demo: cfg.showCanDemo ? canDemo : false
+                    can_demo: cfg.showCanDemo ? canDemo : false,
+                    flags
                 })
             });
             const body = await r.json().catch(() => ({}));
@@ -832,6 +836,14 @@
                 <span>I can teach someone new</span>
             </label>
         {/if}
+
+        {#each cfg.signupFlags as f (f.key)}
+            <label class="check-row">
+                <input type="checkbox" checked={flags.includes(f.key)}
+                       onchange={(e) => (flags = e.currentTarget.checked ? [...flags, f.key] : flags.filter((k) => k !== f.key))} />
+                <span>{f.label}</span>
+            </label>
+        {/each}
 
         {#if signupGate}
             <DiscordGateNotice gate={signupGate} onRetry={retryGate} retrying={gateRetrying} />

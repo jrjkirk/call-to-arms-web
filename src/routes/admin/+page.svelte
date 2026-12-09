@@ -22,7 +22,7 @@
         EXPERIENCE_OPTIONS,
     } from '$lib/signupOptions';
     import {
-        getSystemsConfig, configFor, vibeOptionsFor, usesPoints, FALLBACK_SYSTEMS_CONFIG, CANONICAL_VIBES, systemLogoUrl, type SystemConfig
+        getSystemsConfig, configFor, vibeOptionsFor, usesPoints, FALLBACK_SYSTEMS_CONFIG, CANONICAL_VIBES, systemLogoUrl, type SignupFlag, type SystemConfig
     } from '$lib/systemsConfig';
     import FactionOptions from '$lib/FactionOptions.svelte';
     import FactionRequestPanel from '$lib/FactionRequestPanel.svelte';
@@ -95,6 +95,7 @@
         standby_ok: boolean;
         scenario: string | null;
         can_demo: boolean;
+        flags: string[];
     };
     type SignupConfig = {
         show_points: boolean;
@@ -102,6 +103,7 @@
         show_scenario: boolean;
         show_standby: boolean;
         show_can_demo: boolean;
+        signup_flags: SignupFlag[];
         vibe_options: string[];
         vibe_fixed: string | null;
     };
@@ -995,6 +997,7 @@
         default_scenario: string | null;
         allows_demo: boolean | null;
         uses_standby: boolean | null;
+        signup_flags: SignupFlag[] | null;
         catalogue: {
             uses_points: boolean;
             default_points: number | null;
@@ -1004,6 +1007,7 @@
             default_scenario: string | null;
             allows_demo: boolean;
             uses_standby: boolean;
+            signup_flags: SignupFlag[] | null;
         };
     };
     type CatalogueSystem = { id: number; name: string; legacy_system_name: string };
@@ -1040,6 +1044,13 @@
     let csUseDefaultExtras = $state(true);
     let csAllowsDemo = $state(false);
     let csUsesStandby = $state(false);
+
+    /* The system's own extra checkboxes. A new one has no key until the API
+       makes one from its label; an existing one keeps its key, so renaming the
+       label doesn't lose the ticks on past signups. */
+    let csUseDefaultFlags = $state(true);
+    let csFlags = $state<{ uid: number; key: string; label: string }[]>([]);
+    let flagUid = 0;
     /** A vibe is a name plus how the matcher should treat it.
      *
      *  soft      a preference, costing the vibe weight when two players differ
@@ -1227,6 +1238,7 @@
             su.standby_ok = updated.standby_ok;
             su.scenario = updated.scenario ?? '';
             su.can_demo = updated.can_demo;
+            su.flags = updated.flags ?? [];
         } else {
             const body = await r.json().catch(() => ({}));
             ps.signupsError = body.detail || 'Failed to update signup.';
@@ -2241,7 +2253,7 @@
             csUseDefaultVibes = true;
             csVibeOptions = [];
             csDefaultVibe = '';
-            csUseDefaultPoints = csUseDefaultScenarios = csUseDefaultExtras = true;
+            csUseDefaultPoints = csUseDefaultScenarios = csUseDefaultExtras = csUseDefaultFlags = true;
         }
     }
 
@@ -2271,6 +2283,9 @@
         csUseDefaultExtras = row.allows_demo === null && row.uses_standby === null;
         csAllowsDemo = row.allows_demo ?? cat.allows_demo;
         csUsesStandby = row.uses_standby ?? cat.uses_standby;
+
+        csUseDefaultFlags = row.signup_flags === null;
+        csFlags = (row.signup_flags ?? cat.signup_flags ?? []).map((f) => ({ uid: ++flagUid, ...f }));
     }
 
     /* Null on a field is how the API is told to CLEAR that override and go
@@ -2298,7 +2313,10 @@
                 : {
                     allows_demo: csAllowsDemo,
                     uses_standby: csUsesStandby
-                })
+                }),
+            signup_flags: csUseDefaultFlags
+                ? null
+                : csFlags.filter((f) => f.label.trim()).map((f) => ({ key: f.key, label: f.label.trim() }))
         };
     }
 
@@ -3973,6 +3991,9 @@
                                                             {su.faction && su.faction !== NONE_FACTION ? su.faction : 'No faction'}
                                                             {#if su.standby_ok}<em>Standby</em>{/if}
                                                             {#if su.can_demo}<em>Teaches</em>{/if}
+                                                            {#each ps.signupConfig?.signup_flags ?? [] as f (f.key)}
+                                                                {#if su.flags?.includes(f.key)}<em>{f.label}</em>{/if}
+                                                            {/each}
                                                         </small>
                                                     </span>
                                                     <b class="su-eta">{su.eta || '–'}</b>
@@ -4028,6 +4049,10 @@
                                                             {#if ps.signupConfig?.show_can_demo}
                                                                 <label class="check-row"><input type="checkbox" bind:checked={su.can_demo} onchange={() => patchSignup(scope, su, 'can_demo', su.can_demo)} /><span>Can teach</span></label>
                                                             {/if}
+                                                            {#each ps.signupConfig?.signup_flags ?? [] as f (f.key)}
+                                                                <label class="check-row"><input type="checkbox" checked={su.flags?.includes(f.key)}
+                                                                    onchange={(e) => patchSignup(scope, su, 'flags', e.currentTarget.checked ? [...(su.flags ?? []), f.key] : (su.flags ?? []).filter((k) => k !== f.key))} /><span>{f.label}</span></label>
+                                                            {/each}
                                                         </div>
                                                         <button class="danger-button row-edit-drop" type="button" onclick={() => forceDropSignup(scope, su.id)}>Drop</button>
                                                     </div>
@@ -5105,6 +5130,34 @@
                                                 <input type="checkbox" bind:checked={csUsesStandby} />
                                                 <span>Players can volunteer for standby</span>
                                             </label>
+                                        {/if}
+                                    </div>
+
+                                    <div class="set-block">
+<div class="set-row"><span class="set-label">Extra checkboxes
+                                            <HelpTip
+                                                label="extra checkboxes"
+                                                text={"Your own preferences on the signup form, such as \"Prefer a no team-ops game\".\n\n• Unticked means \"don't mind\"\n• The matcher keeps a ticked player away from an unticked one, as hard as its slider in Pairing weights says\n• It never stops a game happening"}
+                                            /></span>
+<label class="check-row set-default"><input type="checkbox" bind:checked={csUseDefaultFlags} /><span>Platform defaults</span></label></div>
+                                        {#if !csUseDefaultFlags}
+                                            <div class="vibe-rows">
+                                                {#each csFlags as f (f.uid)}
+                                                    <div class="vibe-row">
+                                                        <input class="field-input vibe-name" type="text" maxlength="60" aria-label="Checkbox label" bind:value={f.label} />
+                                                        <button class="remove-btn" type="button" title="Remove this checkbox"
+                                                                onclick={() => (csFlags = csFlags.filter((x) => x.uid !== f.uid))}>×</button>
+                                                    </div>
+                                                {/each}
+                                            </div>
+                                            {#if csFlags.length < 5}
+                                                <div class="vibe-add">
+                                                    <button class="secondary-button vibe-chip" type="button"
+                                                            onclick={() => (csFlags = [...csFlags, { uid: ++flagUid, key: '', label: '' }])}>+ Add a checkbox</button>
+                                                </div>
+                                            {/if}
+                                        {:else if (activeClubSystemRow.catalogue.signup_flags ?? []).length}
+                                            <p class="muted small">{(activeClubSystemRow.catalogue.signup_flags ?? []).map((f) => f.label).join(' · ')}</p>
                                         {/if}
                                     </div>
 

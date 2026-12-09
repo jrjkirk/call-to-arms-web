@@ -1,6 +1,6 @@
 /** Signup form options, ported verbatim from the original Streamlit app. */
 
-import { configFor, sortVibeOptions, FALLBACK_SYSTEMS_CONFIG, type SystemConfig } from './systemsConfig';
+import { configFor, sortVibeOptions, FALLBACK_SYSTEMS_CONFIG, type SignupFlag, type SystemConfig } from './systemsConfig';
 
 // Baseline system list, derived from the offline fallback catalogue rather
 // than a hardcoded literal. This is only the synchronous default used before
@@ -52,6 +52,7 @@ export type SignupFormConfig = {
     defaultScenario: string;
     showCanDemo: boolean;
     showStandby: boolean;
+    signupFlags: SignupFlag[];
 };
 
 /**
@@ -84,7 +85,8 @@ export function formConfig(system: string, systemsConfig: SystemConfig[] = FALLB
         scenarioOptions: entry.scenario_options,
         defaultScenario: entry.default_scenario,
         showCanDemo: entry.allows_demo,
-        showStandby: entry.uses_standby
+        showStandby: entry.uses_standby,
+        signupFlags: entry.signup_flags ?? []
     };
 }
 

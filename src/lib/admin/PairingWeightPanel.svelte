@@ -33,7 +33,13 @@
         weight_points: number;
         recent_weeks: number | null;
         extended_weeks: number | null;
+        /** The system's own signup checkboxes, one slider each. */
+        signup_flags: { key: string; label: string }[];
+        flag_weights: Record<string, number>;
     };
+
+    const flagTotal = (cfg: PairingWeightConfigData) =>
+        cfg.signup_flags.reduce((sum, f) => sum + (Number(cfg.flag_weights[f.key]) || 0), 0);
 
     let config = $state<PairingWeightConfigData | null>(null);
     let loading = $state(false);
@@ -46,16 +52,24 @@
     // underlying linear-score formula in pairings_engine.py), but seeing
     // each one's share of the current total makes their relative influence
     // visible without that added complexity.
-    function pwPercent(cfg: PairingWeightConfigData, field: keyof PairingWeightConfigData): number {
+    function totalWeight(cfg: PairingWeightConfigData): number {
         const fields: (keyof PairingWeightConfigData)[] = [
             'weight_mirror', 'weight_rematch', 'weight_vibe', 'weight_experience', 'weight_eta',
         ];
         if (cfg.uses_scenarios) fields.push('weight_scenario');
         if (cfg.uses_points) fields.push('weight_points');
         if (cfg.has_faction_groups) fields.push('weight_faction_group');
-        const total = fields.reduce((sum, f) => sum + (Number(cfg[f]) || 0), 0);
-        if (total <= 0) return 0;
-        return Math.round((Number(cfg[field]) / total) * 1000) / 10;
+        return fields.reduce((sum, f) => sum + (Number(cfg[f]) || 0), 0) + flagTotal(cfg);
+    }
+
+    const share = (value: number, total: number) => (total > 0 ? Math.round((value / total) * 1000) / 10 : 0);
+
+    function pwPercent(cfg: PairingWeightConfigData, field: keyof PairingWeightConfigData): number {
+        return share(Number(cfg[field]) || 0, totalWeight(cfg));
+    }
+
+    function flagPercent(cfg: PairingWeightConfigData, key: string): number {
+        return share(Number(cfg.flag_weights[key]) || 0, totalWeight(cfg));
     }
 
     // Validated 7-slot categorical order (dataviz skill) for the live donut —
@@ -71,6 +85,9 @@
     // blindness leaves intact. Re-validate the whole set if the palette
     // script is ever run again.
     const PAIRING_WEIGHT_COLORS = ['#3987e5', '#d95926', '#199e70', '#c98500', '#d55181', '#008300', '#9085e9', '#1d3f8c'];
+    // A system's own checkboxes share ONE slice, so the chart never needs a
+    // ninth hue per checkbox. Pale neutral: apart from the eight by lightness.
+    const FLAGS_COLOR = '#b8bcc6';
 
     function pairingWeightSlices(cfg: PairingWeightConfigData): { label: string; value: number; color: string }[] {
         const rows: { label: string; value: number }[] = [
@@ -83,7 +100,11 @@
         if (cfg.uses_scenarios) rows.push({ label: 'Scenario match', value: cfg.weight_scenario });
         if (cfg.uses_points) rows.push({ label: 'Points closeness', value: cfg.weight_points });
         if (cfg.has_faction_groups) rows.push({ label: 'Avoid same faction category', value: cfg.weight_faction_group });
-        return rows.map((r, i) => ({ ...r, color: PAIRING_WEIGHT_COLORS[i] }));
+        const slices = rows.map((r, i) => ({ ...r, color: PAIRING_WEIGHT_COLORS[i] }));
+        if (cfg.signup_flags.length) {
+            slices.push({ label: cfg.signup_flags.length === 1 ? cfg.signup_flags[0].label : 'Signup checkboxes', value: flagTotal(cfg), color: FLAGS_COLOR });
+        }
+        return slices;
     }
 
     async function load(forScope: string) {
@@ -191,6 +212,13 @@
                         <input id="pw-group-{scope}" type="range" min="0" max="10" step="0.5" bind:value={config.weight_faction_group} />
                     </div>
                 {/if}
+                {#each config.signup_flags as f (f.key)}
+                    <div class="field">
+                        <label class="field-label" for="pw-flag-{f.key}-{scope}">{f.label}: {config.flag_weights[f.key]} ({flagPercent(config, f.key)}%)
+                            <HelpTip label={f.label} text={"Keeps a player who ticked this away from one who didn't. Unticked means \"don't mind\", so two ticked players, or two unticked, cost nothing.\n\nOnly a preference: it never stops a game happening."} /></label>
+                        <input id="pw-flag-{f.key}-{scope}" type="range" min="0" max="10" step="0.5" bind:value={config.flag_weights[f.key]} />
+                    </div>
+                {/each}
 
                 <div class="pw-window-block">
                     <div class="pw-window-title">Rematch windows

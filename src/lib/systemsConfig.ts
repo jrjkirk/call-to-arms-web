@@ -43,7 +43,12 @@ export type SystemConfig = {
      *  Club-scoped: absent from the unscoped catalogue. Drives the signup
      *  form's default arrival time. */
     session_start_time?: string | null;
+    /** The system's own extra checkboxes (Infinity's "Prefer a no team-ops
+     *  game"), as this club runs it. A signup sends the ticked keys. */
+    signup_flags?: SignupFlag[];
 };
+
+export type SignupFlag = { key: string; label: string };
 
 export const FALLBACK_SYSTEMS_CONFIG: SystemConfig[] = [
     {
@@ -254,7 +259,8 @@ function normalize(raw: any): SystemConfig {
         faction_groups: raw.faction_groups ?? null,
         icon_folder: raw.icon_folder ?? '',
         logo_url: raw.logo_url ?? null,
-        session_start_time: raw.session_start_time ?? null
+        session_start_time: raw.session_start_time ?? null,
+        signup_flags: raw.signup_flags ?? []
     };
 }
 
@@ -286,8 +292,14 @@ export function systemLogoUrl(
     // unknownSystem). Returning `/logos/.png` there would 404, and returning
     // some other system's logo is the bug this replaced — so return nothing
     // and let the caller render the system's name instead.
-    return cfg.logo_url || (cfg.slug ? `/logos/${cfg.slug}.png` : null);
+    // Only the six systems with a file in static/logos have one to fall back
+    // on. Any other system without an upload (Infinity, until one goes up)
+    // gets null, and so its name, instead of a broken image.
+    if (cfg.logo_url) return cfg.logo_url;
+    return COMMITTED_LOGOS.has(cfg.slug) ? `/logos/${cfg.slug}.png` : null;
 }
+
+const COMMITTED_LOGOS = new Set(['40k', 'aos', 'hh', 'kt', 'mesbg', 'tow']);
 
 /** Systems that run a league, in catalogue order. `has_league` reflects the
  *  caller's own club's ClubSystem.league_enabled when systemsConfig came from
