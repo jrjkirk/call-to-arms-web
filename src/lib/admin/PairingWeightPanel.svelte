@@ -214,8 +214,7 @@
                 {/if}
                 {#each config.signup_flags as f (f.key)}
                     <div class="field">
-                        <label class="field-label" for="pw-flag-{f.key}-{scope}">{f.label}: {config.flag_weights[f.key]} ({flagPercent(config, f.key)}%)
-                            <HelpTip label={f.label} text={"Keeps a player who ticked this away from one who didn't. Unticked means \"don't mind\", so two ticked players, or two unticked, cost nothing.\n\nOnly a preference: it never stops a game happening."} /></label>
+                        <label class="field-label" for="pw-flag-{f.key}-{scope}">{f.label}: {config.flag_weights[f.key]} ({flagPercent(config, f.key)}%)</label>
                         <input id="pw-flag-{f.key}-{scope}" type="range" min="0" max="10" step="0.5" bind:value={config.flag_weights[f.key]} />
                     </div>
                 {/each}

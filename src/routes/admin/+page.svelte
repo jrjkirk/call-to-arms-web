@@ -5134,11 +5134,7 @@
                                     </div>
 
                                     <div class="set-block">
-<div class="set-row"><span class="set-label">Extra checkboxes
-                                            <HelpTip
-                                                label="extra checkboxes"
-                                                text={"Your own preferences on the signup form, such as \"Prefer a no team-ops game\".\n\n• Unticked means \"don't mind\"\n• The matcher keeps a ticked player away from an unticked one, as hard as its slider in Pairing weights says\n• It never stops a game happening"}
-                                            /></span>
+<div class="set-row"><span class="set-label">Extra checkboxes</span>
 <label class="check-row set-default"><input type="checkbox" bind:checked={csUseDefaultFlags} /><span>Platform defaults</span></label></div>
                                         {#if !csUseDefaultFlags}
                                             <div class="vibe-rows">
