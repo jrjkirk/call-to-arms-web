@@ -80,6 +80,9 @@ the rest on hover.
   `$effect` instead. A page that declares its own `<title>` reintroduces the bug
   this replaced: two competing `<title>` elements left the tab stuck on whichever
   page loaded first, and the ten routes that set none inherited it.
+- **Every new admin feature goes in the handbook** (`src/lib/handbookContent.ts`)
+  in the same change: a line or table row in the section for the tab it lives
+  on. Keep it generic, what it does for any club, never one club's use of it.
 
 ## Dev loop
 

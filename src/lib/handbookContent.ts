@@ -181,6 +181,7 @@ export const SYSTEM_HANDBOOK: Section[] = [
             ] } },
             { p: '<strong>Intro games</strong> need two things on your signup form: the Intro vibe, for players who want teaching, and the <strong>can lead an intro game</strong> option, for players who will teach. The matcher puts a teacher with a learner whenever one is free.' },
             { p: '<strong>Standby</strong> lets a player offer to sit out when the numbers are odd. If anyone offers, they take the bye instead of someone who came to play.' },
+            { p: '<strong>Extra checkboxes</strong> add your own preferences to the signup form, up to five. Unticked means a player doesn’t mind. Each one gets a slider in <strong>Weighting</strong> that sets how hard the matcher keeps a ticked player away from an unticked one. It never stops a game happening.' },
             { note: 'Leaving a group on Platform defaults means you follow the app’s list, and it changes if that list does. Switch it off to set your own, and it stays as you leave it.' },
             { proof: 'Sign up shows your kinds of game, and the night’s tile shows the right day.' }
         ]
@@ -285,7 +286,8 @@ export const SYSTEM_HANDBOOK: Section[] = [
                 ['<strong>Arrival time (ETA) match</strong>', 'Games start late because one player arrives late.'],
                 ['<strong>Scenario match</strong>', 'Players pick scenarios and disagree. Only shown if your system asks for one.'],
                 ['<strong>Points closeness</strong>', 'List sizes vary and it shows. Only shown if your system uses points.'],
-                ['<strong>Avoid same faction category</strong>', 'Too many games are, say, two undead armies. Only for systems with faction groups.']
+                ['<strong>Avoid same faction category</strong>', 'Too many games are, say, two undead armies. Only for systems with faction groups.'],
+                ['<strong>Your extra checkboxes</strong>', 'Players who ticked one keep getting someone who didn’t. One slider each, named after the checkbox.']
             ] } },
             { p: 'Some rules always come first, whatever the sliders say: blocks, not repeating last week’s opponent, and never pairing across an own-bracket vibe.' },
             { note: 'Change one thing at a time and give it a fortnight.' }

@@ -5134,7 +5134,8 @@
                                     </div>
 
                                     <div class="set-block">
-<div class="set-row"><span class="set-label">Extra checkboxes</span>
+<div class="set-row"><span class="set-label">Extra checkboxes
+                                            <HelpTip label="extra checkboxes" text={"How much each one counts in pairings is set in Weighting."} /></span>
 <label class="check-row set-default"><input type="checkbox" bind:checked={csUseDefaultFlags} /><span>Platform defaults</span></label></div>
                                         {#if !csUseDefaultFlags}
                                             <div class="vibe-rows">
